@@ -1,22 +1,10 @@
 package ejercicio1;
 
-import java.time.LocalDateTime;
-
-public class OrderService extends BaseService {
+public class OrderService {
 
     public String process(Order order) {
-        // Cadena de llamadas
-        String city = order.getCustomer().getAddress().getCity();
-
-        // Lógica de dominio fuera del objeto
-        if (order.getStatus() == "PENDING" && order.getItems().size() > 0) {
-            order.setStatus("CONFIRMED");
-            order.setUpdatedAt(LocalDateTime.now());
-        }
-
-        // Herencia sin justificación
-        super.logAction("order_confirmed", order.getId());
-
+        String city = order.getCity();
+        order.confirm();
         return city;
     }
 
@@ -25,8 +13,7 @@ public class OrderService extends BaseService {
         for (Item item : order.getItems()) {
             total += item.getPrice() * item.getQuantity();
         }
-        // Aplica descuento accediendo a estructura interna del cliente
-        if (order.getCustomer().getMembershipLevel() == 1) {
+        if (order.hasCustomerDiscount()) {
             total = total * 0.9;
         }
         return total;

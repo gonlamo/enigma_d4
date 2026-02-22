@@ -8,28 +8,20 @@ public class PaymentService {
         this.userRepository = userRepository;
     }
 
-    public Object processPayment(String userId, double amount) {
-        try {
-            User user = userRepository.findByIdRaw(userId);
-            if (user == null) {
-                return null;
-            }
+    public Payment processPayment(String userId, double amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
 
-            if (amount <= 0) {
-                throw new RuntimeException("error");
-            }
-
-            Account account = user.getAccount();
-            if (account.getBalance() < amount) {
-                throw new Exception("saldo insuficiente");
-            }
-
-            account.setBalance(account.getBalance() - amount);
-            return new Payment(userId, amount);
-
-        } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
-            return null;
+        if (amount <= 0) {
+            throw new InvalidAmountException(amount);
         }
+
+        Account account = user.getAccount();
+        if (account.getBalance() < amount) {
+            throw new InsufficientBalanceException(account.getBalance(), amount);
+        }
+
+        account.setBalance(account.getBalance() - amount);
+        return new Payment(userId, amount);
     }
 }

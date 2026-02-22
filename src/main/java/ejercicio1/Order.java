@@ -3,6 +3,8 @@ package ejercicio1;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static java.time.LocalDateTime.now;
+
 public class Order {
 
     private String id;
@@ -57,5 +59,20 @@ public class Order {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getCity() {
+        return customer.getAddress().getCity();
+    }
+
+    public void confirm() {
+        if ("PENDING".equals(status) && !items.isEmpty()) {
+            status = "CONFIRMED";
+            updatedAt = now();
+        }
+    }
+
+    public boolean hasCustomerDiscount() {
+        return customer.hasMemberDiscount();
     }
 }

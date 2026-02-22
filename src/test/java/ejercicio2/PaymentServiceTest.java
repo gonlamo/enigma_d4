@@ -4,6 +4,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("PaymentService")
@@ -12,8 +14,8 @@ class PaymentServiceTest {
     private UserRepository repoReturning(User user) {
         return new UserRepository() {
             @Override
-            public User findByIdRaw(String id) {
-                return user;
+            public Optional<User> findById(String id) {
+                return Optional.ofNullable(user);
             }
         };
     }
@@ -27,22 +29,20 @@ class PaymentServiceTest {
     class ProcessPayment {
 
         @Test
-        @DisplayName("usuario no encontrado → devuelve null")
+        @DisplayName("usuario no encontrado → lanza UserNotFoundException")
         void processPayment_userNotFound_returnsNull() {
             PaymentService service = new PaymentService(repoReturning(null));
-            assertNull(service.processPayment("U1", 50));
+            assertThrows(UserNotFoundException.class, () -> service.processPayment("U1", 50));
         }
 
         @Test
         @DisplayName("pago válido → devuelve Payment con campos correctos")
         void processPayment_validPayment_returnsPaymentWithCorrectFields() {
             PaymentService service = new PaymentService(repoReturning(userWithBalance(100)));
-            Object result = service.processPayment("U1", 30);
+            Payment result = service.processPayment("U1", 30);
             assertNotNull(result);
-            assertInstanceOf(Payment.class, result);
-            Payment payment = (Payment) result;
-            assertEquals("U1", payment.getUserId());
-            assertEquals(30.0, payment.getAmount(), 0.001);
+            assertEquals("U1", result.getUserId());
+            assertEquals(30.0, result.getAmount(), 0.001);
         }
 
         @Test
@@ -55,24 +55,24 @@ class PaymentServiceTest {
         }
 
         @Test
-        @DisplayName("importe cero → devuelve null")
+        @DisplayName("importe cero → lanza InvalidAmountException")
         void processPayment_zeroAmount_returnsNull() {
             PaymentService service = new PaymentService(repoReturning(userWithBalance(100)));
-            assertNull(service.processPayment("U1", 0));
+            assertThrows(InvalidAmountException.class, () -> service.processPayment("U1", 0));
         }
 
         @Test
-        @DisplayName("importe negativo → devuelve null")
+        @DisplayName("importe negativo → lanza InvalidAmountException")
         void processPayment_negativeAmount_returnsNull() {
             PaymentService service = new PaymentService(repoReturning(userWithBalance(100)));
-            assertNull(service.processPayment("U1", -10));
+            assertThrows(InvalidAmountException.class, () -> service.processPayment("U1", -10));
         }
 
         @Test
-        @DisplayName("saldo insuficiente → devuelve null")
+        @DisplayName("saldo insuficiente → lanza InsufficientBalanceException")
         void processPayment_insufficientBalance_returnsNull() {
             PaymentService service = new PaymentService(repoReturning(userWithBalance(20)));
-            assertNull(service.processPayment("U1", 50));
+            assertThrows(InsufficientBalanceException.class, () -> service.processPayment("U1", 50));
         }
 
         @Test
@@ -80,7 +80,7 @@ class PaymentServiceTest {
         void processPayment_insufficientBalance_balanceUnchanged() {
             User user = userWithBalance(20);
             PaymentService service = new PaymentService(repoReturning(user));
-            service.processPayment("U1", 50);
+            assertThrows(InsufficientBalanceException.class, () -> service.processPayment("U1", 50));
             assertEquals(20.0, user.getAccount().getBalance(), 0.001);
         }
 
@@ -89,9 +89,8 @@ class PaymentServiceTest {
         void processPayment_exactBalance_returnsPaymentAndBalanceZero() {
             User user = userWithBalance(50);
             PaymentService service = new PaymentService(repoReturning(user));
-            Object result = service.processPayment("U1", 50);
+            Payment result = service.processPayment("U1", 50);
             assertNotNull(result);
-            assertInstanceOf(Payment.class, result);
             assertEquals(0.0, user.getAccount().getBalance(), 0.001);
         }
     }

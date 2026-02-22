@@ -85,12 +85,11 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("new String(\"PENDING\") no coincide por == → bug de comparación por identidad")
+        @DisplayName("new String(\"PENDING\") con .equals() → confirma el pedido correctamente")
         void process_newStringPending_doesNotConfirm_bugIdentityComparison() {
-            // The code uses == instead of .equals(), so new String("PENDING") won't match
-            Order order = orderWith("PENDING", List.of(new Item(10, 1)), customer(0));
+            Order order = new Order("ORD-1", new String("PENDING"), List.of(new Item(10, 1)), customer(0));
             service.process(order);
-            assertNotEquals("CONFIRMED", order.getStatus());
+            assertEquals("CONFIRMED", order.getStatus());
         }
     }
 

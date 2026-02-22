@@ -1,5 +1,7 @@
 package ejercicio3;
 
+import java.util.Optional;
+
 public class Guest {
 
     private String id;
@@ -34,5 +36,13 @@ public class Guest {
 
     public void setReservationCount(int reservationCount) {
         this.reservationCount = reservationCount;
+    }
+
+    public Optional<Room> findRoom(String id) {
+        return hotel.findRoom(id);
+    }
+
+    public void incrementReservationCount() {
+        this.reservationCount++;
     }
 }

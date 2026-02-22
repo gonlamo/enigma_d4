@@ -23,4 +23,8 @@ public class Customer {
     public int getMembershipLevel() {
         return membershipLevel;
     }
+
+    public boolean hasMemberDiscount() {
+        return membershipLevel == 1;
+    }
 }

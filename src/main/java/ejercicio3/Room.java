@@ -25,4 +25,12 @@ public class Room {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public boolean isAvailable() {
+        return !"OCCUPIED".equals(status);
+    }
+
+    public void occupy() {
+        this.status = "OCCUPIED";
+    }
 }

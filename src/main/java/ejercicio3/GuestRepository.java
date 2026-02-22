@@ -1,9 +1,11 @@
 package ejercicio3;
 
+import java.util.Optional;
+
 public class GuestRepository {
 
-    public Guest getGuest(String id) {
-        // Simula búsqueda en base de datos — retorna null si no encuentra
-        return null;
+    public Optional<Guest> findById(String id) {
+        // Simula búsqueda en base de datos — retorna Optional.empty() si no encuentra
+        return Optional.empty();
     }
 }

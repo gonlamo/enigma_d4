@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,8 +16,8 @@ class ReservationServiceTest {
     private GuestRepository repoReturning(Guest guest) {
         return new GuestRepository() {
             @Override
-            public Guest getGuest(String id) {
-                return guest;
+            public Optional<Guest> findById(String id) {
+                return Optional.ofNullable(guest);
             }
         };
     }
@@ -31,33 +32,34 @@ class ReservationServiceTest {
     class CreateReservation {
 
         @Test
-        @DisplayName("huésped no encontrado → devuelve null")
-        void createReservation_guestNotFound_returnsNull() throws Exception {
+        @DisplayName("huésped no encontrado → lanza GuestNotFoundException")
+        void createReservation_guestNotFound_returnsNull() {
             ReservationService service = new ReservationService(repoReturning(null));
-            assertNull(service.createReservation("G1", "R1", "1", "5"));
+            assertThrows(GuestNotFoundException.class,
+                    () -> service.createReservation("G1", "R1", "1", "5"));
         }
 
         @Test
-        @DisplayName("habitación no encontrada → devuelve null")
-        void createReservation_roomNotFound_returnsNull() throws Exception {
+        @DisplayName("habitación no encontrada → lanza RoomNotFoundException")
+        void createReservation_roomNotFound_returnsNull() {
             Guest guest = guestWithRooms(new Room("R1", "AVAILABLE"));
             ReservationService service = new ReservationService(repoReturning(guest));
-            assertNull(service.createReservation("G1", "R999", "1", "5"));
+            assertThrows(RoomNotFoundException.class,
+                    () -> service.createReservation("G1", "R999", "1", "5"));
         }
 
         @Test
-        @DisplayName("habitación ocupada → lanza RuntimeException con 'no disponible'")
+        @DisplayName("habitación ocupada → lanza RoomNotAvailableException")
         void createReservation_roomOccupied_throwsRuntimeException() {
             Guest guest = guestWithRooms(new Room("R1", "OCCUPIED"));
             ReservationService service = new ReservationService(repoReturning(guest));
-            RuntimeException ex = assertThrows(RuntimeException.class,
+            assertThrows(RoomNotAvailableException.class,
                     () -> service.createReservation("G1", "R1", "1", "5"));
-            assertEquals("no disponible", ex.getMessage());
         }
 
         @Test
         @DisplayName("reserva válida → devuelve 'OK'")
-        void createReservation_valid_returnsOK() throws Exception {
+        void createReservation_valid_returnsOK() {
             Guest guest = guestWithRooms(new Room("R1", "AVAILABLE"));
             ReservationService service = new ReservationService(repoReturning(guest));
             assertEquals("OK", service.createReservation("G1", "R1", "1", "5"));
@@ -65,7 +67,7 @@ class ReservationServiceTest {
 
         @Test
         @DisplayName("reserva válida → la habitación pasa a OCCUPIED")
-        void createReservation_valid_roomBecomesOccupied() throws Exception {
+        void createReservation_valid_roomBecomesOccupied() {
             Room room = new Room("R1", "AVAILABLE");
             Guest guest = guestWithRooms(room);
             ReservationService service = new ReservationService(repoReturning(guest));
@@ -75,7 +77,7 @@ class ReservationServiceTest {
 
         @Test
         @DisplayName("reserva válida → incrementa el contador de reservas del huésped")
-        void createReservation_valid_incrementsReservationCount() throws Exception {
+        void createReservation_valid_incrementsReservationCount() {
             Guest guest = guestWithRooms(new Room("R1", "AVAILABLE"));
             ReservationService service = new ReservationService(repoReturning(guest));
             service.createReservation("G1", "R1", "1", "5");
@@ -83,23 +85,21 @@ class ReservationServiceTest {
         }
 
         @Test
-        @DisplayName("checkout antes que checkin → lanza Exception con 'fechas incorrectas'")
+        @DisplayName("checkout antes que checkin → lanza InvalidDateRangeException")
         void createReservation_checkOutBeforeCheckIn_throwsException() {
             Guest guest = guestWithRooms(new Room("R1", "AVAILABLE"));
             ReservationService service = new ReservationService(repoReturning(guest));
-            Exception ex = assertThrows(Exception.class,
+            assertThrows(InvalidDateRangeException.class,
                     () -> service.createReservation("G1", "R1", "10", "5"));
-            assertEquals("fechas incorrectas", ex.getMessage());
         }
 
         @Test
-        @DisplayName("checkout igual a checkin → lanza Exception con 'fechas incorrectas'")
+        @DisplayName("checkout igual a checkin → lanza InvalidDateRangeException")
         void createReservation_checkOutEqualsCheckIn_throwsException() {
             Guest guest = guestWithRooms(new Room("R1", "AVAILABLE"));
             ReservationService service = new ReservationService(repoReturning(guest));
-            Exception ex = assertThrows(Exception.class,
+            assertThrows(InvalidDateRangeException.class,
                     () -> service.createReservation("G1", "R1", "5", "5"));
-            assertEquals("fechas incorrectas", ex.getMessage());
         }
 
         @Test
